@@ -1,0 +1,87 @@
+name: Build Manga Browser IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare build tools
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+          # The icon ships as base64 text so the whole project stays text-only.
+          base64 -d icon-1024.png.b64 > MangaBrowser/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project MangaBrowser.xcodeproj \
+            -scheme MangaBrowser \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package and verify IPA
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name 'MangaBrowser.app' | head -1)
+          test -n "$APP"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry MangaBrowser-unsigned.ipa Payload
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile("MangaBrowser-unsigned.ipa") as z:
+              info = [n for n in z.namelist() if n.endswith(".app/Info.plist")][0]
+              plist = plistlib.loads(z.read(info))
+              print("bundle id:", plist.get("CFBundleIdentifier"))
+              print("display name:", plist.get("CFBundleDisplayName"))
+              print("minimum iOS:", plist.get("MinimumOSVersion"))
+              assert plist.get("CFBundleIdentifier") == "com.moabd58.mangabrowser"
+              assert plist.get("MinimumOSVersion") == "16.0"
+          PY
+          shasum -a 256 MangaBrowser-unsigned.ipa | tee SHA256SUMS
+          ls -lh MangaBrowser-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manga-browser-unsigned-ipa
+          path: |
+            MangaBrowser-unsigned.ipa
+            SHA256SUMS
+          if-no-files-found: error
+
+      - name: Publish IPA as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${{ github.run_number }}-${{ github.run_attempt }}"
+          cat > release-notes.md <<'EOF'
+          متصفح مانقا للآيفون (iOS 16 فأحدث) يترجم كلام صور المانقا إلى العربية
+          ويعرض الترجمة فوق فقاعات الكلام. يدعم الياباني والإنجليزي والكوري والصيني.
+
+          هذا IPA غير موقّع: وقّعه وثبّته بـ Sideloadly على Windows بحساب Apple
+          المجاني (التوقيع يدوم 7 أيام ثم يعاد)، مع إبقاء Bundle ID كما هو:
+          com.moabd58.mangabrowser
+          EOF
+          gh release create "$tag" MangaBrowser-unsigned.ipa SHA256SUMS \
+            --title "متصفح المانقا — IPA غير موقّع ($tag)" \
+            --notes-file release-notes.md
