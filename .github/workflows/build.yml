@@ -20,7 +20,7 @@ jobs:
           brew install xcodegen
           xcodebuild -version
           # The icon ships as base64 text so the whole project stays text-only.
-          base64 -d icon-1024.png.b64 > MangaBrowser/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          python3 -c "import base64; open('MangaBrowser/Assets.xcassets/AppIcon.appiconset/icon-1024.png','wb').write(base64.b64decode(open('icon-1024.png.b64').read()))"
 
       - name: Generate Xcode project
         run: xcodegen generate
