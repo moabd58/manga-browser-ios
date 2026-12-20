@@ -46,7 +46,6 @@ enum TranslationEngine {
         case "en": request.recognitionLanguages = ["en-US"]
         default:
             request.recognitionLanguages = ["ja-JP", "ko-KR", "zh-Hans", "zh-Hant", "en-US"]
-            request.automaticLanguageDetection = true
         }
 
         let observations: [VNRecognizedTextObservation] = try await withCheckedThrowingContinuation { continuation in
