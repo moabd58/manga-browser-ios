@@ -60,7 +60,6 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKSc
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
 
-        let controller = webView.configuration.userContentController
         controller.add(WeakMessageHandler(self), name: "mangaScroll")
         let scrollScript = WKUserScript(source: Self.scrollWatcherJS,
                                         injectionTime: .atDocumentEnd,
