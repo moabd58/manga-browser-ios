@@ -1,0 +1,38 @@
+name: MangaBrowser
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  MangaBrowser:
+    type: application
+    platform: iOS
+    sources:
+      - path: MangaBrowser
+    info:
+      path: MangaBrowser/Info.plist
+      properties:
+        CFBundleDisplayName: متصفح المانقا
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsArbitraryLoadsInWebContent: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.moabd58.mangabrowser
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SUPPORTS_MACCATALYST: NO
+schemes:
+  MangaBrowser:
+    build:
+      targets:
+        MangaBrowser: all
